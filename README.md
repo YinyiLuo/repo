@@ -13,10 +13,6 @@
 
 </p>
 
-<p align="center">
-  <a href="https://arxiv.org/abs/2604.10784">📄 Paper</a> |
-  <a href="https://huggingface.co/aifronter/post_train">🤗 Post-Training Weights</a>
-</p>
 
 
 ## Table of Contents
@@ -26,13 +22,11 @@
 - [Supported Models](#supported-models)
 - [Repository Structure](#repository-structure)
 - [Installation](#installation)
-- [Data Preparation](#data-preparation)
   - [Understanding Benchmarks Data](#understanding-benchmarks-data)
   - [Generation Benchmarks Data](#generation-benchmarks-data)
   - [Other Benchmarks Data](#other-benchmarks-data)
 - [Usage](#usage)
   - [Local Execution (CLI)](#local-execution-cli)
-  - [AMD HPC Execution](#amd-hpc-execution)
   - [Python API](#python-api)
 - [Evaluation Results](#evaluation-results)
   - [Generation Benchmarks](#generation-benchmarks)
@@ -40,9 +34,12 @@
   - [Editing Benchmarks](#editing-benchmarks)
     - [GEdit-Bench](#gedit-bench)
     - [ImgEdit-Bench](#imgedit-bench)
+    - [ImgEdit-Bench (Overall)](#imgedit-bench-overall)
   - [Uni-MMMU Benchmark](#uni-mmmu-benchmark)
-  - [Post-Training Models](#post-training-models)
-  - [Detailed Sub-scores](#detailed-sub-scores)
+  - [Post-Training Benchmarks](#post-training-benchmarks)
+    - [Generation](#generation)
+    - [Understanding](#understanding)
+    - [Editing](#editing)
   - [Reproducing Results](#reproducing-results)
 - [Extending TorchUMM](#extending-torchumm)
   - [Adding a New Model](#adding-a-new-model)
@@ -50,7 +47,6 @@
   - [Adding a New Post-Training Method](#adding-a-new-post-training-method)
 - [Post-Training Methods](#post-training-methods)
 - [Disclaimers](#disclaimers)
-- [Citation](#citation)
 
 ---
 
@@ -147,7 +143,7 @@ umm_codebase/
 
 ```bash
 # Clone the repository
-git clone --recursive https://github.com/AIFrontierLab/TorchUMM.git
+git clone --recursive https://github.com/<your-org>/TorchUMM.git
 cd TorchUMM
 
 # Install the package
@@ -260,45 +256,6 @@ PYTHONPATH=src python -m umm.cli.main train --config configs/posttrain/bagel_sft
 
 > For cloud GPU execution via [Modal](https://modal.com), see [modal/README.md](modal/README.md).
 
-### AMD HPC Execution
-
-For AMD ROCm clusters, use `amd_` prefixed configs which contain AMD HPC absolute paths:
-
-```bash
-# Using local_run.sh (recommended)
-bash scripts/amd_migration/local_run.sh bagel --eval-config amd_ueval_bagel
-
-# Or directly with CLI
-PYTHONPATH=src python -m umm.cli.main eval --config configs/eval/ueval/amd_ueval_bagel.yaml
-```
-
-Config naming convention:
-- `modal_*.yaml` — Modal cloud (container mount paths like `/model_cache/...`)
-- `amd_*.yaml` — AMD HPC (absolute paths like `/work1/jwang/yinyil/model_cache/...`)
-- `*.yaml` (no prefix) — Legacy local configs (may have outdated paths)
-
-> To regenerate AMD configs after modifying modal configs: `python scripts/generate_amd_configs.py`
-
-**Upload Outputs to HuggingFace**
-
-Evaluation outputs live on Modal's `umm-outputs` Volume. To upload them to HuggingFace (directly from Modal, no local download):
-
-```bash
-# Upload everything (resumable — re-run if interrupted)
-modal run modal/upload_outputs.py --repo-id wenwenw945/umm_outputs
-
-# Upload a specific subdirectory only
-modal run modal/upload_outputs.py --repo-id wenwenw945/umm_outputs --subdir geneval
-
-# Force overwrite: clear remote first, then upload
-modal run modal/upload_outputs.py --clear --repo-id wenwenw945/umm_outputs
-modal run modal/upload_outputs.py --repo-id wenwenw945/umm_outputs
-
-# Dry run — list what would be uploaded
-modal run modal/upload_outputs.py --repo-id wenwenw945/umm_outputs --dry-run
-```
-
-> Requires a `huggingface-secret` Modal secret with your `HF_TOKEN`.
 
 ### Python API
 
@@ -671,24 +628,3 @@ PYTHONPATH=src python -m umm.cli.main train --config configs/posttrain/bagel_sft
 1. **Unofficial results.** All evaluation results in this repository are **independently reproduced** by the TorchUMM team. They do **NOT** represent official results from the original model authors. Differences from published numbers may arise due to variations in inference settings, hardware, random seeds, or evaluation protocols.
 2. **Active development.** TorchUMM is under active development. We are continuously adding support for new models, benchmarks, and post-training methods. Some results may be updated as we refine our evaluation pipelines.
 3. **Contributions welcome.** We welcome bug reports, corrections, and contributions from the community. If you find discrepancies in our results or want to add support for a new model/benchmark, please open an issue or pull request.
-4. **Community usage.** You are welcome to use TorchUMM for your own research and evaluation. If you do, we appreciate a citation (see [Citation](#citation)).
-
----
-
-## Citation
-
-If you find TorchUMM useful in your research, please consider citing:
-
-
-```bibtex
-@misc{luo2026torchummunifiedmultimodalmodel,
-      title={TorchUMM: A Unified Multimodal Model Codebase for Evaluation, Analysis, and Post-training}, 
-      author={Yinyi Luo and Wenwen Wang and Hayes Bai and Hongyu Zhu and Hao Chen and Pan He and Marios Savvides and Sharon Li and Jindong Wang},
-      year={2026},
-      eprint={2604.10784},
-      archivePrefix={arXiv},
-      primaryClass={cs.AI},
-      url={https://arxiv.org/abs/2604.10784}, 
-}
-```
-
